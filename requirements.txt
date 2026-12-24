@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pandas
+scikit-learn
+yfinance
+apify-client
+exa-py
+python-dotenv
