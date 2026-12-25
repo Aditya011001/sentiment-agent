@@ -21,10 +21,11 @@ def to_post(item: dict) -> dict:
         "url": item["url"],
     }
 
-
-def scrape_naver(code: str, limit: int = 10) -> list[dict]:
+def scrape_naver(code: str, limit: int = 10, date_from: str = "2026-12-15") -> list[dict]:
     client = ApifyClient(os.environ["APIFY_TOKEN"])
-    run = client.actor(ACTOR_ID).call(run_input={"stocks": [code], "maxResults": limit})
+    run = client.actor(ACTOR_ID).call(
+        run_input={"stocks": [code], "maxResults": limit, "dateFrom": date_from}
+    )
     items = client.dataset(run.default_dataset_id).iterate_items()
     posts = [to_post(item) for item in items]
 
