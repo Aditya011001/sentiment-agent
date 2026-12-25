@@ -6,3 +6,5 @@ yfinance
 apify-client
 exa-py
 python-dotenv
+transformers 
+torch
