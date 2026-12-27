@@ -21,3 +21,5 @@
 # Fix made during testing
 - The first walk-forward version could train on a next-bar answer that was not
   yet known when mixing Korea and Hong Kong. It now filters on target_time.
+- A repeated bot advertisement and duplicate posts inflated Tencent's count
+  (229 before filtering, 82 after). Scoring now removes them.

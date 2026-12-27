@@ -20,6 +20,13 @@ def score_posts(code: str) -> list[dict]:
     if not path.exists():
         return []
     posts = json.loads(path.read_text(encoding="utf-8"))
+    seen, clean = set(), []
+    for p in posts:
+        is_ad = "私人投資顧問" in p["text"][:60]
+        if not is_ad and p["text"] not in seen:
+            seen.add(p["text"])
+            clean.append(p)
+    posts = clean
     results = get_model()([p["text"] for p in posts], top_k=None, truncation=True)
     for post, probs in zip(posts, results):
         score = sum(WEIGHTS[r["label"].lower()] * r["score"] for r in probs)

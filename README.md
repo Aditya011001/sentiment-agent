@@ -50,19 +50,18 @@ A new run collects newer data, so results will differ. The date filters are set 
 - Paper position: Long if Up and recent sentiment is more than 0.05 above that stock's usual level.
 - Support and resistance: lowest low and highest high in the window.
 
-## Results (132 tests)
+## Results (131 tests)
 | Model | Mean absolute error | Direction accuracy |
 |---|---|---|
-| No change | 0.497% | n/a |
-| Price only | 0.513% | 49% |
-| With sentiment | 0.534% | 47% |
+| No change | 0.499% | n/a |
+| Price only | 0.511% | 48% |
+| With sentiment | 0.533% | 48% |
 
 Neither model beats "no change", and adding sentiment did not help.
 
 ## Limitations
 - One social source per exchange; the task asks for two.
-- Hong Kong posts are news items, not retail opinion, over a short window.
-- Capped stocks cover less than 10 days.
+- Hong Kong posts are mostly factual news that scores close to neutral, so sentiment carries little signal there.- Capped stocks cover less than 10 days.
 - General-purpose sentiment model; off-topic posts are not filtered.
 - News appears in the report but is not a model input.
 - No follower counts from Naver.
