@@ -59,13 +59,18 @@ A new run collects newer data, so results will differ. The date filters are set 
 
 Neither model beats "no change", and adding sentiment did not help.
 
+## Report
+Stocks are ranked by mentions, and columns sort on click. Buzz compares recent posting volume with the stock's average.
+
+## Reproducing
+`data/` is not committed, so run all the steps in order. Price bars cover the 14 days before the run, so a much later run will not overlap these post dates.
+
 ## Limitations
 - One social source per exchange; the task asks for two.
-- Hong Kong posts are mostly factual news that scores close to neutral, so sentiment carries little signal there.- Capped stocks cover less than 10 days.
-- General-purpose sentiment model; off-topic posts are not filtered.
+- Hong Kong posts are mostly factual news that scores close to neutral, so sentiment carries little signal there.
+- Capped stocks cover less than 10 days.
+- General-purpose sentiment model. Ads and exact duplicates are removed, but other off-topic posts may remain.
 - News appears in the report but is not a model input.
-- No follower counts from Naver.
+- No follower counts from Naver; Hong Kong follower figures are the channel's subscriber count.
 - The last Yahoo hourly bar may differ from the official close.
 - Not financial advice.
-
-The report shows a Buzz score (recent posting volume against the stock's average), and its columns sort on click.
