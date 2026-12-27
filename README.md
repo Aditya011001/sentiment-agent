@@ -67,3 +67,5 @@ Neither model beats "no change", and adding sentiment did not help.
 - No follower counts from Naver.
 - The last Yahoo hourly bar may differ from the official close.
 - Not financial advice.
+
+The report shows a Buzz score (recent posting volume against the stock's average), and its columns sort on click.

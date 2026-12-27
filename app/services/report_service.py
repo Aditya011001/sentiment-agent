@@ -11,10 +11,28 @@ from sklearn.preprocessing import StandardScaler
 from app.services.model_service import load_data
 
 MARKETS = {
-    "Korea (KRX)": {"033780": "KT&G", "105560": "KB Financial", "017670": "SK Telecom","012330": "Hyundai Mobis", "005490": "POSCO Holdings"},    
-    "Hong Kong (HKEX)": {"0700": "Tencent", "9988": "Alibaba", "3690": "Meituan","1810": "Xiaomi", "0005": "HSBC"},
+    "Korea (KRX)": {"033780": "KT&G", "105560": "KB Financial", "017670": "SK Telecom",
+                    "012330": "Hyundai Mobis", "005490": "POSCO Holdings"},
+    "Hong Kong (HKEX)": {"0700": "Tencent", "9988": "Alibaba", "3690": "Meituan",
+                         "1810": "Xiaomi", "0005": "HSBC"},
 }
 COLUMNS = ["ret", "sentiment", "log_posts"]
+
+SORT_SCRIPT = """<script>
+document.querySelectorAll('th').forEach(th => th.onclick = () => {
+  const table = th.closest('table'), i = th.cellIndex;
+  const rows = [...table.rows].slice(1);
+  const value = row => row.cells[i].textContent;
+  th.asc = !th.asc;
+  rows.sort((a, b) => {
+    const x = Number(value(a).replace(/,|x$/g, ''));
+    const y = Number(value(b).replace(/,|x$/g, ''));
+    const diff = isNaN(x) || isNaN(y) ? value(a).localeCompare(value(b)) : x - y;
+    return th.asc ? diff : -diff;
+  });
+  rows.forEach(r => r.parentNode.appendChild(r));
+});
+</script>"""
 
 
 def weighted(df):
@@ -29,6 +47,7 @@ def build_row(code: str, name: str, model) -> dict:
     last = df.iloc[-1]
     predicted = model.predict(df[COLUMNS].tail(1))[0]
     recent, usual = weighted(df.tail(7)), weighted(df)
+    buzz = df["n_posts"].tail(7).mean() / max(df["n_posts"].mean(), 0.01)
     posts = json.loads(Path(f"data/scored/{prefix}_{code}.json").read_text(encoding="utf-8"))
     direction = "Up" if predicted > 0.001 else "Down" if predicted < -0.001 else "Flat"
     long = direction == "Up" and recent - usual > 0.05
@@ -38,6 +57,7 @@ def build_row(code: str, name: str, model) -> dict:
     return {
         "Ticker": code, "Name": name, "Price": format(last["close"], fmt),
         "As of (UTC)": last["time_utc"][:16], "Posts": len(posts),
+        "Buzz": f"{buzz:.1f}x",
         "Sentiment": round(recent, 2), "Usual": round(usual, 2),
         "Direction": direction, "Position (paper)": "Long" if long else "None",
         "Support": format(df["low"].min(), fmt),
@@ -49,7 +69,7 @@ def build_row(code: str, name: str, model) -> dict:
 
 def build_section(market: str, rows: list[dict]) -> str:
     rows.sort(key=lambda r: r["Posts"], reverse=True)
-    head = "".join(f"<th>{k}</th>" for k in rows[0])
+    head = "".join(f"<th style='cursor:pointer'>{k}</th>" for k in rows[0])
     body = "".join(
         "<tr>" + "".join(f"<td>{v}</td>" for v in r.values()) + "</tr>" for r in rows)
     top = max(rows[0]["Posts"], 1)
@@ -71,9 +91,11 @@ def build_report() -> str:
         "<style>body{font-family:sans-serif;margin:24px}td,th{border:1px solid #ccc;padding:6px}"
         "table{border-collapse:collapse}</style>"
         f"{sections}"
-        "<p>Limits: Hong Kong posts cover only 22 to 26 December and come from a news channel. "
-        "SK Telecom, Hyundai Mobis and POSCO posts were capped at 400. "
-        "The prediction has not beaten a no-change baseline. Not financial advice.</p>")
+        "<p>Click a column header to sort. Buzz compares recent posts per bar with the "
+        "stock's average. Limits: Hong Kong posts cover only 22 to 26 December and come "
+        "from a news channel. SK Telecom, Hyundai Mobis and POSCO posts were capped at 400. "
+        "The prediction has not beaten a no-change baseline. Not financial advice.</p>"
+        f"{SORT_SCRIPT}")
     Path("reports").mkdir(exist_ok=True)
     Path("reports/report.html").write_text(html, encoding="utf-8")
     return "reports/report.html"
