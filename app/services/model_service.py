@@ -10,7 +10,7 @@ from sklearn.preprocessing import StandardScaler
 def load_data() -> pd.DataFrame:
     frames = []
     for path in Path("data/features").glob("*.csv"):
-        df = pd.read_csv(path, parse_dates=["time_utc"])
+        df = pd.read_csv(path, parse_dates=["time_utc", "target_time"])
         df["code"] = path.stem
         df["ret"] = df["close"].pct_change()  # the last bar's move
         df["log_posts"] = np.log1p(df["n_posts"])
@@ -22,7 +22,7 @@ def walk_forward(data: pd.DataFrame, columns: list[str]) -> dict:
     times = sorted(data["time_utc"].unique())
     actual, predicted = [], []
     for t in times[len(times) // 2:]:  # test on the second half
-        train = data[data["time_utc"] < t]  # only the past
+        train = data[data["target_time"] <= t]  # only answers already known
         test = data[data["time_utc"] == t]
         model = make_pipeline(StandardScaler(), Ridge(alpha=10))
         model.fit(train[columns], train["next_return"])

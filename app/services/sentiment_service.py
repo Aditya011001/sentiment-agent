@@ -15,7 +15,8 @@ def get_model():
 
 
 def score_posts(code: str) -> list[dict]:
-    path = Path(f"data/raw/naver_{code}.json")
+    prefix = "hk" if len(code) == 4 else "naver"  
+    path = Path(f"data/raw/{prefix}_{code}.json")
     if not path.exists():
         return []
     posts = json.loads(path.read_text(encoding="utf-8"))
@@ -24,7 +25,7 @@ def score_posts(code: str) -> list[dict]:
         score = sum(WEIGHTS[r["label"].lower()] * r["score"] for r in probs)
         post["sentiment"] = round(score, 3)  # -1 to +1
 
-    out = Path(f"data/scored/naver_{code}.json")
+    out = Path(f"data/scored/{prefix}_{code}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(posts, ensure_ascii=False, indent=2), encoding="utf-8")
     return posts
