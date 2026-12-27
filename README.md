@@ -1,14 +1,8 @@
 # HK & Korea Stock Sentiment Price Prediction
 
-Predicts the next hourly price move from social sentiment and price data.
+Predicts the next hourly price move for 10 stocks using social sentiment and price data.
 
-## Status
-| Part | Korea | Hong Kong |
-|---|---|---|
-| Hourly prices | Yes | Fetch tested for Tencent only |
-| Social posts | Naver (3 stocks) | Not yet |
-| News (Exa) | Yes | Not yet |
-| Prediction and report | Yes | Not yet |
+Visual report: `reports/final_report.html`
 
 ## Setup
 ```
@@ -18,46 +12,59 @@ pip install -r requirements.txt
 copy .env.example .env      # add APIFY_TOKEN and EXA_API_KEY
 python -m uvicorn app.main:app --reload
 ```
-
-## Run order
-1. `POST /social/naver/{code}` (uses Apify credit)
-2. `POST /news/{code}` (uses Exa credit)
-3. `POST /sentiment/{code}`
-4. Build features:
-   `python -c "from app.services.feature_service import build_features; [build_features(c) for c in ['033780','105560','017670']]"`
-5. Evaluate:
-   `python -c "from app.services.model_service import compare; compare()"`
-6. Report:
-   `python -c "from app.services.report_service import build_report; print(build_report())"`
-
 API docs: http://127.0.0.1:8000/docs
 
+## Run order
+With the server running, use a second terminal for the commands.
+
+1. Korea posts: `POST /social/naver/{code}` with `limit` 400 (uses Apify credit)
+2. Hong Kong posts (uses Apify credit):
+   `python -c "from dotenv import load_dotenv; load_dotenv(); from app.services.telegram_service import fetch_history as f; f()"`
+3. News: `POST /news/{code}` with the company name (uses Exa credit)
+4. Sentiment: `POST /sentiment/{code}` (the first run downloads the model)
+5. Features:
+   `python -c "from app.services.feature_service import build_features as b; [b(c) for c in ['033780','105560','017670','012330','005490','0700','9988','3690','1810','0005']]"`
+6. Test: `python -c "from app.services.model_service import compare; compare()"`
+7. Report: `python -c "from app.services.report_service import build_report; print(build_report())"`
+
+A new run collects newer data, so results will differ. The date filters are set in the code to start at 15 December 2026.
+
 ## Data
-- Apify actor: `hgservices/naver-stock-discussion-scraper`
-- Stocks: KT&G (033780), KB Financial (105560), SK Telecom (017670)
-- Posts from 15 December 2026 (Korea time). SK Telecom hit the 400-post cap.
+| Exchange | Social source (Apify actor) | Stocks | Coverage |
+|---|---|---|---|
+| Korea | Naver discussion boards (`hgservices/naver-stock-discussion-scraper`) | 033780, 105560, 017670, 012330, 005490 | From 15 Dec. 017670, 012330 and 005490 were capped at 400 posts (012330 and 005490 start 21 Dec) |
+| Hong Kong | Telegram channel StockIntelligenceNews (`fetch_cat/telegram-channel-posts-scraper`) | 0700, 9988, 3690, 1810, 0005 | 22 to 26 Dec |
+
+- News: Exa
+- Hourly prices: Yahoo Finance
 - Sentiment model: `tabularisai/multilingual-sentiment-analysis`
 
-## Method
-- Each post is matched to the first hourly bar closing at or after it.
-- Target: the next bar's return. Model: Ridge regression.
-- Walk-forward testing: train only on earlier bars.
-- Paper position is "Long" if the direction is Up and recent sentiment is above usual.
+## Structure
+`app/routes` → `app/controllers` → `app/services`, with request logging in `app/middlewares`.
 
-## Results (69 tests)
+## Method
+- Each post is matched to the first hourly bar closing at or after it (UTC).
+- Model: Ridge regression predicting the next bar's return.
+- Walk-forward testing: the model trains only on answers already known at prediction time.
+- Direction: Up or Down if the predicted move exceeds 0.1%, otherwise Flat.
+- Paper position: Long if Up and recent sentiment is more than 0.05 above that stock's usual level.
+- Support and resistance: lowest low and highest high in the window.
+
+## Results (132 tests)
 | Model | Mean absolute error | Direction accuracy |
 |---|---|---|
-| No change | 0.498% | n/a |
-| Price only | 0.509% | 48% |
-| With sentiment | 0.505% | 59% |
+| No change | 0.497% | n/a |
+| Price only | 0.513% | 49% |
+| With sentiment | 0.534% | 47% |
 
-Neither model beats "no change". The direction result is too small a sample to count as evidence.
+Neither model beats "no change", and adding sentiment did not help.
 
 ## Limitations
-- One social source for Korea; the task asks for two.
-- Fewer than 5 stocks per exchange.
-- General-purpose sentiment model, which misreads some investor language.
-- No follower counts from Naver; off-topic posts are not filtered.
-- News is collected but not used by the model.
+- One social source per exchange; the task asks for two.
+- Hong Kong posts are news items, not retail opinion, over a short window.
+- Capped stocks cover less than 10 days.
+- General-purpose sentiment model; off-topic posts are not filtered.
+- News appears in the report but is not a model input.
+- No follower counts from Naver.
 - The last Yahoo hourly bar may differ from the official close.
 - Not financial advice.

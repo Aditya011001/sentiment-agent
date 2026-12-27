@@ -11,9 +11,8 @@ from sklearn.preprocessing import StandardScaler
 from app.services.model_service import load_data
 
 MARKETS = {
-    "Korea (KRX)": {"033780": "KT&G", "105560": "KB Financial", "017670": "SK Telecom"},
-    "Hong Kong (HKEX)": {"0700": "Tencent", "9988": "Alibaba", "3690": "Meituan",
-                         "1810": "Xiaomi", "0005": "HSBC"},
+    "Korea (KRX)": {"033780": "KT&G", "105560": "KB Financial", "017670": "SK Telecom","012330": "Hyundai Mobis", "005490": "POSCO Holdings"},    
+    "Hong Kong (HKEX)": {"0700": "Tencent", "9988": "Alibaba", "3690": "Meituan","1810": "Xiaomi", "0005": "HSBC"},
 }
 COLUMNS = ["ret", "sentiment", "log_posts"]
 
@@ -73,7 +72,7 @@ def build_report() -> str:
         "table{border-collapse:collapse}</style>"
         f"{sections}"
         "<p>Limits: Hong Kong posts cover only 22 to 26 December and come from a news channel. "
-        "SK Telecom posts were capped at 400. General-purpose sentiment model. "
+        "SK Telecom, Hyundai Mobis and POSCO posts were capped at 400. "
         "The prediction has not beaten a no-change baseline. Not financial advice.</p>")
     Path("reports").mkdir(exist_ok=True)
     Path("reports/report.html").write_text(html, encoding="utf-8")
